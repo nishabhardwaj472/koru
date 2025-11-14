@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KURO - Medication Reminder with Voice</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideDown 0.5s ease;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .header h1 {
+            font-size: 56px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .header p { font-size: 24px; color: #666; }
+        
+        .status-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 28px;
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .voice-card {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+            color: white;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .voice-card h2 { color: white; justify-content: center; }
+        
+        .voice-button {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            font-size: 60px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin: 20px auto;
+            display: block;
+        }
+        
+        .voice-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .voice-button:active {
+            transform: scale(0.95);
+        }
+        
+        .voice-button.listening {
+            animation: listening 1s infinite;
+            background: #FFE66D;
+        }
+        
+        @keyframes listening {
+            0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+            50% { transform: scale(1.1); box-shadow: 0 15px 50px rgba(255,230,109,0.5); }
+        }
+        
+        .voice-button.speaking {
+            animation: speaking 0.5s infinite;
+            background: #4CAF50;
+        }
+        
+        @keyframes speaking {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .voice-status {
+            font-size: 24px;
+            margin: 20px 0;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        
+        .voice-transcript {
+            background: rgba(255,255,255,0.2);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            font-size: 18px;
+            min-height: 60px;
+            font-style: italic;
+        }
+        
+        .voice-response {
+            background: rgba(255,255,255,0.3);
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 20px;
+            min-height: 80px;
+            line-height: 1.6;
+        }
+        
+        .voice-hint {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-top: 15px;
+        }
+        
+        .medication-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .med-item {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        
+        .med-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .med-item.taken {
+            border-left-color: #4CAF50;
+            opacity: 0.8;
+        }
+        
+        .med-item h3 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .med-info {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .med-time {
+            font-size: 22px;
+            font-weight: bold;
+            color: #FF6B6B;
+            margin: 15px 0;
+        }
+        
+        .med-time.taken {
+            color: #4CAF50;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.taken {
+            background: #81C784;
+            cursor: default;
+        }
+        
+        .btn.taken:hover {
+            transform: none;
+        }
+        
+        .adherence-card {
+            text-align: center;
+        }
+        
+        .adherence-percentage {
+            font-size: 72px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%);
+            transition: width 1s ease;
+        }
+        
+        .adherence-label {
+            font-size: 20px;
+            color: #666;
+        }
+        
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .action-btn {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border: 3px solid transparent;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-color: #667eea;
+        }
+        
+        .action-btn .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        .action-btn .label {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .activity-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+        
+        .activity-time {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .quick-actions { grid-template-columns: 1fr; }
+            .header h1 { font-size: 40px; }
+            .voice-button { width: 120px; height: 120px; font-size: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 KURO</h1>
+            <p>Medication Reminder with Voice Assistant</p>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span id="backend-status">Connecting...</span>
+            </div>
+            <div class="status-item">
+                👤 <span id="user-name">Ramesh Kumar</span>
+            </div>
+            <div class="status-item">
+                📅 Today: <span id="med-count">3</span> medications
+            </div>
+        </div>
+        
+        <div class="quick-actions">
+            <div class="action-btn" onclick="showFeature('scan')">
+                <div class="icon">📷</div>
+                <div class="label">Scan Prescription</div>
+            </div>
+            <div class="action-btn" onclick="showFeature('medications')">
+                <div class="icon">💊</div>
+                <div class="label">My Medications</div>
+            </div>
+            <div class="action-btn" onclick="showFeature('reminders')">
+                <div class="icon">⏰</div>
+                <div class="label">Reminders</div>
+            </div>
+            <div class="action-btn" onclick="showFeature('family')">
+                <div class="icon">👨‍👩‍👧‍👦</div>
+                <div class="label">Family Contacts</div>
+            </div>
+        </div>
+        
+        <div class="main-grid">
+            <div>
+                <div class="card voice-card">
+                    <h2>🎤 Voice Assistant</h2>
+                    <button class="voice-button" id="voiceBtn" onclick="toggleVoice()">🎤</button>
+                    <div class="voice-status" id="voiceStatus">Click microphone to speak</div>
+                    <div class="voice-transcript" id="voiceTranscript">Your words will appear here...</div>
+                    <div class="voice-response" id="voiceResponse">
+                        KURO's response will appear here. Try asking: "What are my medications?" or "When is my next dose?"
+                    </div>
+                    <div class="voice-hint">
+                        💡 Tip: Speak clearly and naturally. I understand questions about medications, doses, and adherence.
+                    </div>
+                </div>
+                
+                <div class="card" style="margin-top: 25px;">
+                    <h2>💊 Today's Medications</h2>
+                    <div class="medication-list" id="medicationList">
+                        <!-- Medications will be loaded here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <div class="card adherence-card">
+                    <h2>📊 Adherence Tracking</h2>
+                    <div class="adherence-percentage" id="adherencePercentage">85.7%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 85.7%"></div>
+                    </div>
+                    <div class="adherence-label" id="adherenceLabel">
+                        12 of 14 doses taken on time
+                    </div>
+                </div>
+                
+                <div class="card" style="margin-top: 25px;">
+                    <h2>🔔 Recent Activity</h2>
+                    <div id="activityList">
+                        <div class="activity-item">
+                            <span class="activity-time">9:05 AM</span> - Lisinopril taken ✅
+                        </div>
+                        <div class="activity-item">
+                            <span class="activity-time">Yesterday 8:15 PM</span> - Metformin taken ✅
+                        </div>
+                        <div class="activity-item">
+                            <span class="activity-time">Yesterday 8:00 AM</span> - Lisinopril taken ✅
+                        </div>
+                        <div class="activity-item">
+                            <span class="activity-time">2 days ago</span> - Vitamin D taken ✅
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE = window.location.origin;
+        const USER_ID = 'user_123';
+        
+        // Voice recognition setup
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+        let isListening = false;
+        let isSpeaking = false;
+        
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+                
+                recognition.onstart = () => {
+                    console.log('Voice recognition started');
+                    isListening = true;
+                    updateVoiceUI('listening');
+                };
+                
+                recognition.onresult = (event) => {
+                    let transcript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                    document.getElementById('voiceTranscript').textContent = transcript;
+                    
+                    // If final result, process it
+                    if (event.results[event.results.length - 1].isFinal) {
+                        processVoiceCommand(transcript);
+                    }
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech recognition error:', event.error);
+                    isListening = false;
+                    updateVoiceUI('error');
+                    document.getElementById('voiceStatus').textContent = '❌ Error: ' + event.error;
+                };
+                
+                recognition.onend = () => {
+                    console.log('Voice recognition ended');
+                    isListening = false;
+                    if (!isSpeaking) {
+                        updateVoiceUI('idle');
+                    }
+                };
+                
+                return true;
+            } else {
+                console.warn('Speech recognition not supported');
+                document.getElementById('voiceStatus').textContent = '⚠️ Voice not supported in this browser';
+                return false;
+            }
+        }
+        
+        // Toggle voice recognition
+        function toggleVoice() {
+            if (!recognition) {
+                if (!initSpeechRecognition()) {
+                    alert('Voice recognition is not supported in your browser. Please use Chrome, Edge, or Safari.');
+                    return;
+                }
+            }
+            
+            if (isListening) {
+                recognition.stop();
+                isListening = false;
+                updateVoiceUI('idle');
+            } else {
+                document.getElementById('voiceTranscript').textContent = 'Listening...';
+                document.getElementById('voiceResponse').textContent = 'Speak now...';
+                recognition.start();
+            }
+        }
+        
+        // Update voice UI
+        function updateVoiceUI(state) {
+            const btn = document.getElementById('voiceBtn');
+            const status = document.getElementById('voiceStatus');
+            
+            btn.className = 'voice-button';
+            
+            switch(state) {
+                case 'listening':
+                    btn.classList.add('listening');
+                    btn.textContent = '🔴';
+                    status.textContent = '🎤 Listening... Speak now';
+                    break;
+                case 'processing':
+                    btn.textContent = '🤔';
+                    status.textContent = '🤔 Processing your request...';
+                    break;
+                case 'speaking':
+                    btn.classList.add('speaking');
+                    btn.textContent = '🔊';
+                    status.textContent = '🔊 KURO is speaking...';
+                    break;
+                case 'error':
+                    btn.textContent = '❌';
+                    setTimeout(() => updateVoiceUI('idle'), 2000);
+                    break;
+                default:
+                    btn.textContent = '🎤';
+                    status.textContent = 'Click microphone to speak';
+            }
+        }
+        
+        // Process voice command
+        async function processVoiceCommand(text) {
+            updateVoiceUI('processing');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/voice/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, user_id: USER_ID })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('voiceResponse').textContent = data.response;
+                    speakResponse(data.response);
+                } else {
+                    document.getElementById('voiceResponse').textContent = 'Sorry, I encountered an error.';
+                    updateVoiceUI('idle');
+                }
+            } catch (error) {
+                console.error('Error processing voice command:', error);
+                document.getElementById('voiceResponse').textContent = 'Sorry, I could not process your request.';
+                updateVoiceUI('idle');
+            }
+        }
+        
+        // Speak response using text-to-speech
+        function speakResponse(text) {
+            if (!synthesis) {
+                updateVoiceUI('idle');
+                return;
+            }
+            
+            // Cancel any ongoing speech
+            synthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9; // Slightly slower for elderly users
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+            
+            utterance.onstart = () => {
+                isSpeaking = true;
+                updateVoiceUI('speaking');
+            };
+            
+            utterance.onend = () => {
+                isSpeaking = false;
+                updateVoiceUI('idle');
+            };
+            
+            utterance.onerror = (event) => {
+                console.error('Speech synthesis error:', event);
+                isSpeaking = false;
+                updateVoiceUI('idle');
+            };
+            
+            synthesis.speak(utterance);
+        }
+        
+        // Load medications
+        async function loadMedications() {
+            try {
+                const response = await fetch(`${API_BASE}/api/medications/${USER_ID}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayMedications(data.medications);
+                    document.getElementById('med-count').textContent = data.count;
+                }
+            } catch (error) {
+                console.error('Error loading medications:', error);
+            }
+        }
+        
+        // Display medications
+        function displayMedications(medications) {
+            const list = document.getElementById('medicationList');
+            list.innerHTML = '';
+            
+            medications.forEach(med => {
+                const item = document.createElement('div');
+                item.className = 'med-item' + (med.taken_today ? ' taken' : '');
+                
+                const timeClass = med.taken_today ? 'med-time taken' : 'med-time';
+                const timeText = med.taken_today ? `✅ Taken today` : `⏰ Next dose: ${med.next_dose}`;
+                
+                item.innerHTML = `
+                    <h3>💊 ${med.name} ${med.dosage}</h3>
+                    <div class="med-info">${med.instructions} • ${med.frequency}</div>
+                    <div class="${timeClass}">${timeText}</div>
+                    <button class="btn ${med.taken_today ? 'taken' : ''}" 
+                            onclick="markTaken('${med.id}')" 
+                            ${med.taken_today ? 'disabled' : ''}>
+                        ${med.taken_today ? '✓ Already Taken' : '✓ Mark as Taken'}
+                    </button>
+                `;
+                
+                list.appendChild(item);
+            });
+        }
+        
+        // Mark medication as taken
+        async function markTaken(medId) {
+            try {
+                const response = await fetch(`${API_BASE}/api/medications/taken`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        medication_id: medId,
+                        user_id: USER_ID,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification(`✅ ${data.message}`);
+                    loadMedications();
+                    updateAdherence(data.adherence);
+                }
+            } catch (error) {
+                console.error('Error marking medication:', error);
+                showNotification('❌ Error updating medication');
+            }
+        }
+        
+        // Update adherence display
+        function updateAdherence(adherence) {
+            document.getElementById('adherencePercentage').textContent = adherence.percentage + '%';
+            document.getElementById('progressFill').style.width = adherence.percentage + '%';
+            document.getElementById('adherenceLabel').textContent = 
+                `${adherence.taken_doses} of ${adherence.total_doses} doses taken on time`;
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Check backend status
+        async function checkBackend() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                document.getElementById('backend-status').textContent = `✅ ${data.app} v${data.version}`;
+            } catch (error) {
+                document.getElementById('backend-status').textContent = '⚠️ Backend Offline';
+            }
+        }
+        
+        // Show feature info
+        function showFeature(feature) {
+            const messages = {
+                scan: '📷 Prescription Scanner\n\nTake a photo of your prescription and AI will automatically extract medication details and add them to your list.',
+                medications: '💊 Medication List\n\nView all your medications, schedules, dosage information, and medication history.',
+                reminders: '⏰ Reminders\n\nSet custom reminder times, manage notification preferences, and configure snooze options.',
+                family: '👨‍👩‍👧‍👦 Family Contacts\n\nAdd family members who will receive emergency alerts and adherence reports.'
+            };
+            alert(messages[feature] || 'Feature coming soon!');
+        }
+        
+        // Initialize app
+        window.addEventListener('load', () => {
+            console.log('KURO Application loaded');
+            checkBackend();
+            loadMedications();
+            
+            // Check backend status every 30 seconds
+            setInterval(checkBackend, 30000);
+            
+            // Initialize speech recognition
+            initSpeechRecognition();
+        });
+        
+        // Handle page visibility
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isListening) {
+                recognition.stop();
+            }
+        });
+    </script>
+</body>
+</html>

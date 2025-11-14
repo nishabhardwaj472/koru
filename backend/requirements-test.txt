@@ -1,0 +1,7 @@
+# Test dependencies for SwasthAI Backend
+pytest>=7.0.0
+pytest-cov>=4.0.0
+unittest-xml-reporting>=3.2.0
+httpx>=0.24.0
+fastapi>=0.100.0
+pytest-asyncio>=0.21.0

@@ -1,0 +1,45 @@
+# KURO - Medication Reminder & Tracker
+# Python Dependencies
+
+# Web Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.6
+
+# Data Validation
+pydantic>=2.10.0
+
+# HTTP Requests
+requests==2.31.0
+
+# Date/Time
+python-dateutil==2.8.2
+
+# CORS (built into FastAPI, no separate package needed)
+
+# Optional: For production deployment
+# gunicorn==21.2.0
+
+# Optional: For database (if using PostgreSQL)
+# psycopg2-binary==2.9.9
+# sqlalchemy==2.0.23
+
+# Optional: For Firebase
+# firebase-admin==6.2.0
+
+# Optional: For Google Cloud APIs
+# google-cloud-speech==2.21.0
+# google-cloud-texttospeech==2.14.1
+# google-cloud-vision==3.4.4
+
+# Optional: For Dialogflow
+# google-cloud-dialogflow==2.24.0
+
+# Optional: For Twilio (SMS)
+# twilio==8.10.0
+
+# Optional: For testing
+# pytest==7.4.3
+# pytest-asyncio==0.21.1
+# httpx==0.25.1
+agora-token-builder==1.0.0
